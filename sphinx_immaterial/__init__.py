@@ -223,6 +223,30 @@ def dict_merge(*dicts: Mapping):
     return result
 
 
+def _resolve_language_template(app: Sphinx, language: str) -> str:
+    """Returns the closest language with a ``partials/languages`` template.
+
+    Tries the exact language tag, then the primary subtag (e.g. ``zh`` for
+    ``zh-CN``), and finally falls back to English.
+    """
+    from jinja2 import TemplateNotFound
+
+    builder = app.builder
+    assert isinstance(builder, sphinx.builders.html.StandaloneHTMLBuilder)
+    environment = builder.templates.environment
+    assert environment is not None
+    candidates = [language, language.split("-")[0], "en"]
+    for candidate in candidates:
+        try:
+            environment.loader.get_source(  # type: ignore[union-attr]
+                environment, f"partials/languages/{candidate}.html"
+            )
+        except TemplateNotFound:
+            continue
+        return candidate
+    return "en"
+
+
 def html_page_context(
     app: Sphinx,
     pagename: str,
@@ -235,6 +259,10 @@ def html_page_context(
 
     builder = app.builder
     assert isinstance(builder, sphinx.builders.html.StandaloneHTMLBuilder)
+
+    context["immaterial_language"] = _resolve_language_template(
+        app, str(context.get("language") or "en").replace("_", "-")
+    )
 
     num_slashes = builder.get_target_uri(pagename).count("/")
     if num_slashes == 0:

@@ -21,7 +21,7 @@
 -->
 
 <!-- Import translations for given language and fallback -->
-{% import "partials/languages/" ~ language ~ ".html" as lang %}
+{% import "partials/languages/" ~ (immaterial_language or language) ~ ".html" as lang %}
 {% import "partials/languages/en.html" as fallback %}
 
 <!-- Re-export translations -->
